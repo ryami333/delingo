@@ -4,12 +4,21 @@ import viteReact, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
 
-export default defineConfig(({ command }) => ({
-  // Served from https://ryami333.github.io/delingo/ on GitHub Pages, so
-  // production assets need the repo name as a base path. Dev stays at root.
-  base: command === "build" ? "/delingo/" : "/",
+// The dev server reads the env variables from .env. In production, they come
+// from Docker Compose.
+try {
+  process.loadEnvFile(new URL(".env", import.meta.url));
+} catch {
+  // The file is optional.
+}
+
+export default defineConfig({
   server: {
-    port: 3000,
+    host: "127.0.0.1",
+    // Not the port of stripclub (3000) or ledger (3001). Pocket ID needs a
+    // fixed callback URL, so do not switch to a free port.
+    port: 3002,
+    strictPort: true,
   },
   css: {
     modules: {
@@ -17,19 +26,11 @@ export default defineConfig(({ command }) => ({
     },
   },
   plugins: [
-    // SPA mode prerenders a static HTML shell (no SSR server needed). Emit it
-    // as index.html so it's the directory index that static hosts (GitHub
-    // Pages, `vite preview`) serve by default.
-    tanstackStart({
-      srcDirectory: "src",
-      spa: { enabled: true, prerender: { outputPath: "index.html" } },
-    }),
+    tanstackStart({ srcDirectory: "src" }),
     viteReact(),
     babel({
       presets: [reactCompilerPreset()],
     }),
-    nitro({
-      noExternals: ["graphql"],
-    }),
+    nitro(),
   ],
-}));
+});

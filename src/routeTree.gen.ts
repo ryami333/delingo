@@ -9,50 +9,135 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as frontendRouteRouteImport } from './routes/(frontend)/route'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as frontendIndexRouteImport } from './routes/(frontend)/index'
+import { Route as AuthSignInRouteImport } from './routes/auth.sign-in'
+import { Route as ApiAuthSplatRouteImport } from './routes/api.auth.$'
 
+const frontendRouteRoute = frontendRouteRouteImport.update({
+  id: '/(frontend)',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const frontendIndexRoute = frontendIndexRouteImport.update({
-  id: '/(frontend)/',
+  id: '/',
   path: '/',
+  getParentRoute: () => frontendRouteRoute,
+} as any)
+const AuthSignInRoute = AuthSignInRouteImport.update({
+  id: '/auth/sign-in',
+  path: '/auth/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
+  '/login': typeof LoginRoute
+  '/auth/sign-in': typeof AuthSignInRoute
   '/': typeof frontendIndexRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesByTo {
+  '/login': typeof LoginRoute
+  '/auth/sign-in': typeof AuthSignInRoute
   '/': typeof frontendIndexRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/(frontend)': typeof frontendRouteRouteWithChildren
+  '/login': typeof LoginRoute
+  '/auth/sign-in': typeof AuthSignInRoute
   '/(frontend)/': typeof frontendIndexRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/login' | '/auth/sign-in' | '/' | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/(frontend)/'
+  to: '/login' | '/auth/sign-in' | '/' | '/api/auth/$'
+  id:
+    | '__root__'
+    | '/(frontend)'
+    | '/login'
+    | '/auth/sign-in'
+    | '/(frontend)/'
+    | '/api/auth/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  frontendIndexRoute: typeof frontendIndexRoute
+  frontendRouteRoute: typeof frontendRouteRouteWithChildren
+  LoginRoute: typeof LoginRoute
+  AuthSignInRoute: typeof AuthSignInRoute
+  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/(frontend)': {
+      id: '/(frontend)'
+      path: ''
+      fullPath: ''
+      preLoaderRoute: typeof frontendRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/(frontend)/': {
       id: '/(frontend)/'
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof frontendIndexRouteImport
+      parentRoute: typeof frontendRouteRoute
+    }
+    '/auth/sign-in': {
+      id: '/auth/sign-in'
+      path: '/auth/sign-in'
+      fullPath: '/auth/sign-in'
+      preLoaderRoute: typeof AuthSignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
 }
 
-const rootRouteChildren: RootRouteChildren = {
+interface frontendRouteRouteChildren {
+  frontendIndexRoute: typeof frontendIndexRoute
+}
+
+const frontendRouteRouteChildren: frontendRouteRouteChildren = {
   frontendIndexRoute: frontendIndexRoute,
+}
+
+const frontendRouteRouteWithChildren = frontendRouteRoute._addFileChildren(
+  frontendRouteRouteChildren,
+)
+
+const rootRouteChildren: RootRouteChildren = {
+  frontendRouteRoute: frontendRouteRouteWithChildren,
+  LoginRoute: LoginRoute,
+  AuthSignInRoute: AuthSignInRoute,
+  ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -34,3 +34,28 @@ jobs:
         run: yarn install --immutable
       - name: Script
         run: ${{ matrix.script }}
+
+  migrations:
+    runs-on: ubuntu-latest
+    env:
+      # The migration script validates the whole env, but uses only the database.
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54342/postgres
+      BETTER_AUTH_SECRET: ci-dummy-secret-with-at-least-32-characters
+      POCKET_ID_ISSUER: https://pocket-id.example.com
+      POCKET_ID_CLIENT_ID: ci-dummy
+      POCKET_ID_CLIENT_SECRET: ci-dummy
+      OPENROUTER_API_KEY: ci-dummy
+    steps:
+      - name: Checking out Git
+        uses: actions/checkout@v7
+      - name: Enable Corepack
+        run: corepack enable
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: "package.json"
+          cache: "yarn"
+      - name: Install Dependencies
+        run: yarn install --immutable
+      - name: Apply the migrations to a new database
+        run: yarn db:start

@@ -10,6 +10,7 @@ A German language learning app — gamified drills for mastering articles (der/d
 
 - [Node.js](https://nodejs.org/) 24+ (we recommend installing via a version manager like [fnm](https://github.com/Schniz/fnm))
 - [Yarn](https://yarnpkg.com/) 4
+- [Docker](https://www.docker.com/), for the local database
 
 ### Installing Dependencies
 
@@ -19,19 +20,20 @@ yarn install
 
 ### Configuring Environment Variables
 
-Copy the sample env file and fill in the values:
+Copy the example env file and fill in the values:
 
 ```bash
-cp .env.sample .env
+cp .env.example .env
 ```
 
-See `src/helpers/env.mjs` for how each variable is validated.
+Sign-in needs an OIDC client in Pocket ID, with the callback URL `http://127.0.0.1:3002/api/auth/callback/pocket-id`. See `src/env.ts` for how each variable is validated.
 
 ### Local Development
 
-Start a dev server at [http://localhost:3000](http://localhost:3000):
+Start the database and a dev server at [http://127.0.0.1:3002](http://127.0.0.1:3002):
 
 ```bash
+yarn db:start
 yarn dev
 ```
 
@@ -47,6 +49,8 @@ yarn storybook
 yarn build
 yarn start
 ```
+
+See [deploy/README.md](deploy/README.md) for the deployment and [PLAN.md](PLAN.md) for the direction of the project.
 
 ### Linting & Testing
 
