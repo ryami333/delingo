@@ -1,6 +1,7 @@
 import { createRandomProblemState } from "../helpers/createRandomProblemState";
 import { getAttemptFeedback } from "../helpers/getAttemptFeedback";
 import { useSettings } from "../helpers/useSettings";
+import { signOutServerFn } from "../serverFunctions/signOutServerFn";
 import { CheatSheet } from "./CheatSheet";
 import { PartsPopovers } from "./PartsPopovers";
 import { PreviousAttempt } from "./PreviousAttempt";
@@ -16,6 +17,7 @@ import {
   Title,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
+import { useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 export function HomePage() {
@@ -37,6 +39,12 @@ export function HomePage() {
     useDisclosure(false);
 
   const { settings, toggleSetting } = useSettings();
+
+  const router = useRouter();
+  const onSignOut = async () => {
+    await signOutServerFn();
+    await router.navigate({ to: "/login" });
+  };
 
   const onSubmit: React.SubmitEventHandler = (e) => {
     e.preventDefault();
@@ -62,8 +70,11 @@ export function HomePage() {
   return (
     <AppShell header={{ height: 60 }}>
       <AppShell.Header>
-        <Group h="100%" px="md">
+        <Group h="100%" px="md" justify="space-between">
           <Title order={3}>Delingo</Title>
+          <Button variant="subtle" color="gray" onClick={onSignOut}>
+            Sign out
+          </Button>
         </Group>
       </AppShell.Header>
 
