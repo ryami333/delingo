@@ -66,7 +66,7 @@
     "storybook": "storybook dev -p 6006",
     "dev": "vite dev",
     "build": "vite build",
-    "start": "node --env-file-if-exists=.env .output/server/index.mjs",
+    "start": "HOST=127.0.0.1 PORT=3002 node --env-file-if-exists=.env .output/server/index.mjs",
     "db:start": "docker compose up -d --wait && yarn db:migrate",
     "db:stop": "docker compose stop",
     "db:reset": "docker compose down --volumes && yarn db:start",

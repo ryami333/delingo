@@ -1,0 +1,117 @@
+# The delingo stack for the homelab host. README.md gives the setup steps.
+#
+# The secrets are Docker secrets: one file each in secrets/, which
+# generate-secrets.sh writes. The app reads each one through <NAME>_FILE.
+name: delingo
+
+services:
+  db:
+    image: postgres:17.11-alpine3.24@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b
+    restart: unless-stopped
+    secrets:
+      - postgres_password
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    networks:
+      - delingo-internal
+    stop_grace_period: 120s
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  delingo-web:
+    # Set the tag and the digest after each release (README.md, "Releases").
+    # There is no release yet, so this tag does not exist.
+    image: ghcr.io/ryami333/delingo-web:0.0.0
+    platform: linux/amd64
+    restart: unless-stopped
+    init: true
+    secrets:
+      - postgres_password
+      - better_auth_secret
+      - pocket_id_client_id
+      - pocket_id_client_secret
+      - openrouter_api_key
+    environment:
+      APP_URL: https://delingo.mitchryan.org
+      # No password in the URL. pg reads PGPASSWORD.
+      DATABASE_URL: postgresql://postgres@db:5432/postgres
+      PGPASSWORD_FILE: /run/secrets/postgres_password
+      BETTER_AUTH_SECRET_FILE: /run/secrets/better_auth_secret
+      POCKET_ID_ISSUER: https://auth.mitchryan.org
+      POCKET_ID_CLIENT_ID_FILE: /run/secrets/pocket_id_client_id
+      POCKET_ID_CLIENT_SECRET_FILE: /run/secrets/pocket_id_client_secret
+      OPENROUTER_API_KEY_FILE: /run/secrets/openrouter_api_key
+    networks:
+      - delingo-internal
+      - cloudflared-net
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/login"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 2s
+      retries: 3
+
+  # Writes a dump of the database each night at 02:30 UTC. `make dump` writes
+  # one now.
+  db-dump:
+    # Use the image of db. pg_dump then has the same version as the server.
+    image: postgres:17.11-alpine3.24@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b
+    restart: unless-stopped
+    # tini stops the shell loop on SIGTERM.
+    init: true
+    # The same UID as the owner of data/backups (README.md, "First setup").
+    user: "1000:1000"
+    secrets:
+      - postgres_password
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGDATABASE: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      BACKUP_DIR: /backups
+    volumes:
+      - ./dump-database.sh:/usr/local/bin/dump-database.sh:ro
+      - ./data/backups:/backups
+    networks:
+      - delingo-internal
+    depends_on:
+      # The dump needs the schemas that the migrations make.
+      delingo-web:
+        condition: service_healthy
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        while true; do
+          # The seconds from now to the next 02:30 UTC (9000 s after midnight).
+          seconds_of_day=$$(( $$(date -u +%s) % 86400 ))
+          wait_seconds=$$(( (9000 - seconds_of_day + 86400) % 86400 ))
+          sleep "$$(( wait_seconds == 0 ? 86400 : wait_seconds ))"
+          sh /usr/local/bin/dump-database.sh || echo "The nightly dump failed."
+        done
+
+networks:
+  delingo-internal:
+    driver: bridge
+  cloudflared-net:
+    external: true
+
+secrets:
+  postgres_password:
+    file: ./secrets/postgres_password
+  better_auth_secret:
+    file: ./secrets/better_auth_secret
+  pocket_id_client_id:
+    file: ./secrets/pocket_id_client_id
+  pocket_id_client_secret:
+    file: ./secrets/pocket_id_client_secret
+  openrouter_api_key:
+    file: ./secrets/openrouter_api_key
