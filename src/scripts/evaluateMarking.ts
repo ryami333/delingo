@@ -3,8 +3,11 @@
 //        [--runs <n>] [--only <text in the case id>]
 import { readSecretFiles } from "../helpers/env/readSecretFiles.ts";
 import { compareMarking } from "../helpers/marking/compareMarking.ts";
-import { defaultMarkingModel } from "../helpers/marking/defaultMarkingModel.ts";
 import { markingCases } from "../helpers/marking/markingCases.ts";
+import {
+  defaultMarkingEffort,
+  defaultMarkingModel,
+} from "../helpers/marking/markingDefaults.ts";
 import { createOpenRouterClient } from "../server/createOpenRouterClient.ts";
 import { requestMarking } from "../server/requestMarking.ts";
 import { readFileSync } from "node:fs";
@@ -31,7 +34,7 @@ const env = z
 const { values } = parseArgs({
   options: {
     model: { type: "string" },
-    effort: { type: "string", default: "medium" },
+    effort: { type: "string", default: defaultMarkingEffort },
     runs: { type: "string", default: "1" },
     only: { type: "string", default: "" },
   },
@@ -53,7 +56,8 @@ if (jobs.length === 0) {
 console.log(`${model}, effort ${effort}: ${jobs.length} markings`);
 
 const durations: number[] = [];
-let failed = 0;
+let wrong = 0;
+let unanswered = 0;
 let inputTokens = 0;
 let outputTokens = 0;
 
@@ -79,10 +83,12 @@ await Promise.all(
           problems.push(`marking: ${JSON.stringify(marking)}`);
         }
       } catch (error) {
-        problems = [`request failed: ${String(error)}`];
+        unanswered += 1;
+        console.log(`\n! ${id}: the request failed: ${String(error)}`);
+        continue;
       }
       if (problems.length > 0) {
-        failed += 1;
+        wrong += 1;
         console.log(`\n✗ ${id}: "${english}" → "${attempt}"`);
         for (const problem of problems) console.log(`    ${problem}`);
       }
@@ -95,7 +101,9 @@ const percentile = (share: number) => {
   const value = sorted[Math.ceil(sorted.length * share) - 1];
   return value === undefined ? "–" : `${(value / 1000).toFixed(1)} s`;
 };
-console.log(`\n${jobs.length - failed}/${jobs.length} as expected`);
+const answered = jobs.length - unanswered;
+console.log(`\n${answered - wrong}/${answered} as expected`);
+if (unanswered > 0) console.log(`${unanswered} requests failed`);
 console.log(`time: median ${percentile(0.5)}, 95% within ${percentile(0.95)}`);
 console.log(`tokens: ${inputTokens} in, ${outputTokens} out`);
-process.exitCode = failed > 0 ? 1 : 0;
+process.exitCode = wrong + unanswered > 0 ? 1 : 0;

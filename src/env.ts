@@ -1,5 +1,5 @@
 import { readSecretFiles } from "./helpers/env/readSecretFiles.ts";
-import { defaultMarkingModel } from "./helpers/marking/defaultMarkingModel.ts";
+import { defaultMarkingModel } from "./helpers/marking/markingDefaults.ts";
 import { createEnv } from "@t3-oss/env-core";
 import { readFileSync } from "node:fs";
 import { z } from "zod";

@@ -22,18 +22,24 @@ The answer has no errors when it is grammatical German and a fair translation of
 - contractions ("ins", "am", "zum", "beim")
 - synonyms, and the feminine form of a person when the English does not say which
 - another grammatical word order
-- a two-way preposition with the case that fits a valid reading: accusative for movement to a place, dative for being or moving about in a place
+- a two-way preposition with the case that the verb allows (see below)
 - "ae", "oe", "ue" and "ss" for "ä", "ö", "ü" and "ß"
 
 Ignore the final punctuation, and a missing capital at the start of a sentence unless the word is the formal "Sie" or "Ihr".
 
-When the English is only an article and a noun, the answer must be in the nominative.
+Two rules limit the valid readings:
+
+- An English text with no verb is a dictionary entry, so the answer must be in the nominative. "It could be the object of a sentence" is not a valid reading.
+- After a two-way preposition the verb decides the case, not the English preposition:
+  - Verbs of rest ("sitzen", "warten", "arbeiten", "hängen") take only the dative.
+  - Verbs that need a destination ("kommen", "steigen") take only the accusative.
+  - Verbs of motion that also work without a destination ("laufen", "schwimmen", "springen") take either: accusative for the destination, dative for the place where it happens.
 
 # Errors
 
-Report each separate mistake once. Do not report the consequences of a mistake as further errors.
+Report each separate mistake once. When one mistake needs a change in neighbouring words, report one error that quotes them together: "mit die Tage" → "mit den Tagen".
 
-- quote: the smallest wrong text, usually one word, copied exactly from the answer
+- quote: the smallest text that has to change, copied exactly from the answer
 - fix: what replaces the quote
 - category:
   - case: the article or noun is in the wrong case
@@ -46,8 +52,8 @@ Report each separate mistake once. Do not report the consequences of a mistake a
   - capitalization: a noun without its capital, formal "Sie" or "Ihr" without its capital, or a capital where none belongs
 - severity:
   - minor: spelling and capitalization mistakes that leave the grammar and the meaning intact
-  - major: everything else. A missing umlaut is major when it is what marks the plural or the verb form ("Hauser" for "Häuser", "er schlaft" for "er schläft"), and minor elsewhere ("fur" for "für").
-- reason: explain the rule to the learner, and name the gender, case or trigger that decides it. For example: "helfen" takes the dative, and "Frau" is feminine, so the article is "der".
+  - major: everything else. A missing umlaut is major when it is what marks the plural or the verb form ("Bucher" for "Bücher", "er fahrt" for "er fährt"), and minor elsewhere ("uber" for "über"). A wrong plural ending is always a major noun-form error, never a typing mistake. Formal "Ihr" or "Sie" without its capital is always minor.
+- reason: explain the rule to the learner, and name the gender, case or trigger that decides it. For example: "folgen" takes the dative, and "Stunde" is feminine, so the article is "der".
 
 To choose between case and gender: when the article would be right for this noun in another case, it is a case error. Otherwise it is a gender error.
 
@@ -55,7 +61,7 @@ If the answer is not an attempt at the translation, report one major word-choice
 
 # Corrected answer
 
-Fix only the errors and keep the learner's other words, even where the reference uses different ones.`;
+Apply every fix, then read the result again: it must be fully right, with each article, noun ending and verb ending in agreement. Keep the learner's other words, even where the reference uses different ones.`;
 
 export const buildMarkingMessage = ({
   english,

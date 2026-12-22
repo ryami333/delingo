@@ -1,4 +1,8 @@
 import {
+  type MarkingEffort,
+  defaultMarkingEffort,
+} from "../helpers/marking/markingDefaults.ts";
+import {
   type MarkingInput,
   buildMarkingMessage,
   markingSystemPrompt,
@@ -14,18 +18,19 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 export const requestMarking = async ({
   client,
   model,
-  effort = "medium",
+  effort = defaultMarkingEffort,
   input,
 }: {
   client: Anthropic;
   model: string;
-  effort?: "low" | "medium" | "high";
+  effort?: MarkingEffort;
   input: MarkingInput;
 }): Promise<{ marking: Marking; usage: Anthropic.Usage }> => {
   const response = await client.messages.parse({
     model,
-    // Includes the thinking tokens.
-    max_tokens: 8000,
+    // Includes the thinking tokens. A marking uses about 300. OpenRouter
+    // reserves credit for the maximum, so a high one fails on a low balance.
+    max_tokens: 4000,
     system: markingSystemPrompt,
     messages: [{ role: "user", content: buildMarkingMessage(input) }],
     output_config: { effort, format: zodOutputFormat(markingSchema) },
@@ -36,5 +41,13 @@ export const requestMarking = async ({
       `The model returned no marking (stop reason: ${response.stop_reason}).`,
     );
   }
-  return { marking: response.parsed_output, usage: response.usage };
+  const { errors, ...rest } = response.parsed_output;
+  return {
+    marking: {
+      ...rest,
+      // The model sometimes adds a blank error. It must not change the verdict.
+      errors: errors.filter(({ quote, fix }) => quote.trim() !== fix.trim()),
+    },
+    usage: response.usage,
+  };
 };
