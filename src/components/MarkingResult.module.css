@@ -1,0 +1,10 @@
+.error {
+  background: none;
+  color: inherit;
+  text-decoration: underline wavy var(--mantine-color-red-6);
+  text-underline-offset: 0.25em;
+
+  &[data-severity="minor"] {
+    text-decoration-color: var(--mantine-color-yellow-6);
+  }
+}
