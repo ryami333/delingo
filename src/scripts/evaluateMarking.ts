@@ -66,6 +66,7 @@ const durations: number[] = [];
 let wrong = 0;
 let unanswered = 0;
 let inputTokens = 0;
+let cachedTokens = 0;
 let outputTokens = 0;
 
 const queue = jobs.values();
@@ -84,7 +85,12 @@ await Promise.all(
           input: { english, reference, attempt },
         });
         durations.push(performance.now() - startedAt);
-        inputTokens += usage.input_tokens;
+        // input_tokens leaves out the tokens that the cache read or wrote.
+        cachedTokens += usage.cache_read_input_tokens ?? 0;
+        inputTokens +=
+          usage.input_tokens +
+          (usage.cache_creation_input_tokens ?? 0) +
+          (usage.cache_read_input_tokens ?? 0);
         outputTokens += usage.output_tokens;
         problems = compareMarking({ markingCase, marking });
         if (problems.length > 0) {
@@ -113,5 +119,7 @@ const answered = jobs.length - unanswered;
 console.log(`\n${answered - wrong}/${answered} as expected`);
 if (unanswered > 0) console.log(`${unanswered} requests failed`);
 console.log(`time: median ${percentile(0.5)}, 95% within ${percentile(0.95)}`);
-console.log(`tokens: ${inputTokens} in, ${outputTokens} out`);
+console.log(
+  `tokens: ${inputTokens} in (${cachedTokens} from the cache), ${outputTokens} out`,
+);
 process.exitCode = wrong + unanswered > 0 ? 1 : 0;

@@ -34,7 +34,15 @@ export const requestMarking = async ({
     // Includes the thinking tokens. A marking uses about 300. OpenRouter
     // reserves credit for the maximum, so a high one fails on a low balance.
     max_tokens: 4000,
-    system: markingSystemPrompt,
+    // The instructions are the same each time, so cache them. This saves cost,
+    // not time.
+    system: [
+      {
+        type: "text",
+        text: markingSystemPrompt,
+        cache_control: { type: "ephemeral" },
+      },
+    ],
     messages: [{ role: "user", content: buildMarkingMessage(input) }],
     output_config: { effort, format: zodOutputFormat(markingSchema) },
     // An OpenRouter field, which the SDK passes on. There is no fallback.
