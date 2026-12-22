@@ -61,3 +61,12 @@ yarn lint:typecheck   # TypeScript only
 yarn lint:eslint      # ESLint only
 yarn lint:formatting  # Prettier check only
 ```
+
+The LLM marking has its own test cases, which call the model through OpenRouter. They need only `OPENROUTER_API_KEY` in `.env`:
+
+```bash
+yarn evaluate:marking                          # All cases, once
+yarn evaluate:marking --runs 3 --effort low    # Compare settings
+yarn evaluate:marking --provider any            # Let OpenRouter pick the provider
+yarn evaluate:marking --only two-way           # Only the cases with this text in the id
+```

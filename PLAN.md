@@ -38,9 +38,15 @@ The first archetypes cover the four existing problem classes, plus Präteritum, 
 
 An exact match with the reference answer passes with no LLM call. Otherwise the model returns:
 
-- a verdict: correct, minor slip or incorrect
+- a list of errors, each with the quoted text, fix, category, severity and reason
 - a corrected version that stays close to the user's wording
-- a list of errors, each with the quoted text, fix, category and reason
+- for a correct answer, a note on how it differs from the reference
+
+Code derives the verdict (correct, minor slip or incorrect) from the severities, so the verdict and the errors cannot contradict each other.
+
+The reference answer is not the only right one. Synonyms, contractions, other word orders and other valid readings of the English are correct.
+
+`yarn evaluate:marking` runs the cases in `src/helpers/marking/markingCases.ts` against the model. Run it after each change of the prompt or the model.
 
 "I think this is wrong" sends the answer and the objection to a stronger model. The result corrects the stats and becomes a test case.
 
@@ -51,7 +57,7 @@ A streamed chat under the feedback, with the problem and the marking as context.
 ## Architecture
 
 - **App:** TanStack Start with Nitro, rendered in the browser (`ssr: false`), with server functions for all data.
-- **LLM:** Claude Haiku 5.5 through OpenRouter's Anthropic-compatible API, with `@anthropic-ai/sdk`. Model IDs come from env variables.
+- **LLM:** Claude Haiku 5.5 through OpenRouter's Anthropic-compatible API, with `@anthropic-ai/sdk`. Model IDs come from env variables. Marking is pinned to the `google-vertex/europe` endpoint, which is the fastest from Berlin.
 - **Auth:** better-auth, with Pocket ID as the only provider. The Pocket ID client allows one user group, which decides who has access.
 - **Database:** Postgres, accessed with `pg`. There is no PostgREST, because one user does not need its access layer.
 - **Migrations:** hand-written SQL files in `db/migrations`. The container applies the missing ones before the server starts.
