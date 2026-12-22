@@ -28,6 +28,7 @@ yarn db:migrate       # Apply the missing migrations to DATABASE_URL
 yarn db:psql          # psql in the local database
 yarn release          # Bump and tag a version; the tag publishes the image
 yarn test             # Vitest
+yarn evaluate:marking # Run the marking cases against the model (costs money)
 yarn lint             # Run all linting (typecheck + eslint + prettier)
 yarn lint:typecheck   # TypeScript type checking
 yarn lint:eslint      # ESLint
@@ -44,11 +45,12 @@ src/
     (frontend)/         # The learning app; its route.tsx requires a signed-in user
     login.tsx           # The only page without a signed-in user
   env.ts                # Validated server environment
-  server/               # Server-only code (auth, session)
+  server/               # Server-only code (auth, session, LLM requests)
   serverFunctions/      # TanStack Start server functions
-  scripts/              # migrateDatabase.ts
+  scripts/              # migrateDatabase.ts, evaluateMarking.ts
   components/           # React components
   helpers/
+    marking/            # LLM marking: prompt, schema, verdict and test cases
     problems/           # Problem generation (AbstractProblem, NominalProblem, SubjectVerbObjectProblem)
     *.json              # Data files (nouns, artikels, pronouns, verbs)
     *Schema.ts          # Zod schemas for data files
@@ -60,6 +62,7 @@ vite.config.ts          # Vite + Nitro + TanStack Start + React plugins
 ## Code Conventions
 
 - **Access**: The `(frontend)` guard only protects pages. Every server function that reads data or calls an LLM must check the session itself with `getSessionUser`.
+- **Marking**: Run `yarn evaluate:marking` after each change of the marking prompt, schema or model. Add a case to `markingCases.ts` for each wrong marking that you find.
 - **Secrets**: Read env variables only through `src/env.ts`. List each secret in `src/helpers/env/readSecretFiles.ts`, so it can come from `<NAME>_FILE`.
 - **Node-run files**: Node runs `src/scripts` directly in production. These files and their imports need explicit `.ts` extensions and relative paths.
 - **Routing**: File-based routing via TanStack Router. Route groups use parentheses: `(frontend)`. SSR is disabled (`ssr: false` on the root route).
