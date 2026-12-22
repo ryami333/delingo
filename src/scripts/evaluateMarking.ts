@@ -1,0 +1,101 @@
+// Runs the marking cases against the model and reports the differences.
+// Usage: yarn evaluate:marking [--model <id>] [--effort low|medium|high]
+//        [--runs <n>] [--only <text in the case id>]
+import { readSecretFiles } from "../helpers/env/readSecretFiles.ts";
+import { compareMarking } from "../helpers/marking/compareMarking.ts";
+import { defaultMarkingModel } from "../helpers/marking/defaultMarkingModel.ts";
+import { markingCases } from "../helpers/marking/markingCases.ts";
+import { createOpenRouterClient } from "../server/createOpenRouterClient.ts";
+import { requestMarking } from "../server/requestMarking.ts";
+import { readFileSync } from "node:fs";
+import { parseArgs } from "node:util";
+import { z } from "zod";
+
+const concurrency = 10;
+
+// Not src/env.ts: that also needs the database and Pocket ID.
+const env = z
+  .object({
+    OPENROUTER_API_KEY: z.string().min(1, "Set OPENROUTER_API_KEY in .env."),
+    MARKING_MODEL: z.string().optional(),
+  })
+  .parse({
+    OPENROUTER_API_KEY: "",
+    ...process.env,
+    ...readSecretFiles({
+      env: process.env,
+      readFile: (path) => readFileSync(path, "utf8"),
+    }),
+  });
+
+const { values } = parseArgs({
+  options: {
+    model: { type: "string" },
+    effort: { type: "string", default: "medium" },
+    runs: { type: "string", default: "1" },
+    only: { type: "string", default: "" },
+  },
+});
+const model = values.model ?? (env.MARKING_MODEL || defaultMarkingModel);
+const effort = z.enum(["low", "medium", "high"]).parse(values.effort);
+const runs = z.coerce.number().int().min(1).parse(values.runs);
+
+const client = createOpenRouterClient(env.OPENROUTER_API_KEY);
+const jobs = markingCases
+  .filter(({ id }) => id.includes(values.only))
+  .flatMap((markingCase) =>
+    Array.from({ length: runs }, () => ({ markingCase })),
+  );
+if (jobs.length === 0) {
+  throw new Error(`No case has "${values.only}" in its id.`);
+}
+
+console.log(`${model}, effort ${effort}: ${jobs.length} markings`);
+
+const durations: number[] = [];
+let failed = 0;
+let inputTokens = 0;
+let outputTokens = 0;
+
+const queue = jobs.values();
+await Promise.all(
+  Array.from({ length: concurrency }, async () => {
+    for (const { markingCase } of queue) {
+      const { id, english, reference, attempt } = markingCase;
+      const startedAt = performance.now();
+      let problems: string[];
+      try {
+        const { marking, usage } = await requestMarking({
+          client,
+          model,
+          effort,
+          input: { english, reference, attempt },
+        });
+        durations.push(performance.now() - startedAt);
+        inputTokens += usage.input_tokens;
+        outputTokens += usage.output_tokens;
+        problems = compareMarking({ markingCase, marking });
+        if (problems.length > 0) {
+          problems.push(`marking: ${JSON.stringify(marking)}`);
+        }
+      } catch (error) {
+        problems = [`request failed: ${String(error)}`];
+      }
+      if (problems.length > 0) {
+        failed += 1;
+        console.log(`\n✗ ${id}: "${english}" → "${attempt}"`);
+        for (const problem of problems) console.log(`    ${problem}`);
+      }
+    }
+  }),
+);
+
+const sorted = durations.toSorted((a, b) => a - b);
+const percentile = (share: number) => {
+  const value = sorted[Math.ceil(sorted.length * share) - 1];
+  return value === undefined ? "–" : `${(value / 1000).toFixed(1)} s`;
+};
+console.log(`\n${jobs.length - failed}/${jobs.length} as expected`);
+console.log(`time: median ${percentile(0.5)}, 95% within ${percentile(0.95)}`);
+console.log(`tokens: ${inputTokens} in, ${outputTokens} out`);
+process.exitCode = failed > 0 ? 1 : 0;

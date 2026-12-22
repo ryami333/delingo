@@ -1,0 +1,40 @@
+import {
+  type MarkingInput,
+  buildMarkingMessage,
+  markingSystemPrompt,
+} from "../helpers/marking/markingPrompt.ts";
+import {
+  type Marking,
+  markingSchema,
+} from "../helpers/marking/markingSchema.ts";
+import type Anthropic from "@anthropic-ai/sdk";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+
+/** Marks one attempt with the model. It throws when there is no valid marking. */
+export const requestMarking = async ({
+  client,
+  model,
+  effort = "medium",
+  input,
+}: {
+  client: Anthropic;
+  model: string;
+  effort?: "low" | "medium" | "high";
+  input: MarkingInput;
+}): Promise<{ marking: Marking; usage: Anthropic.Usage }> => {
+  const response = await client.messages.parse({
+    model,
+    // Includes the thinking tokens.
+    max_tokens: 8000,
+    system: markingSystemPrompt,
+    messages: [{ role: "user", content: buildMarkingMessage(input) }],
+    output_config: { effort, format: zodOutputFormat(markingSchema) },
+  });
+
+  if (response.stop_reason !== "end_turn" || !response.parsed_output) {
+    throw new Error(
+      `The model returned no marking (stop reason: ${response.stop_reason}).`,
+    );
+  }
+  return { marking: response.parsed_output, usage: response.usage };
+};
