@@ -22,6 +22,7 @@ export const markAttemptServerFn = createServerFn({ method: "POST" })
       const { marking } = await requestMarking({
         client: createOpenRouterClient(env.OPENROUTER_API_KEY),
         model: env.MARKING_MODEL,
+        provider: env.MARKING_PROVIDER,
         input: data,
       });
       return marking;

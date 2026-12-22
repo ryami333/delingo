@@ -1,5 +1,5 @@
 // Runs the marking cases against the model and reports the differences.
-// Usage: yarn evaluate:marking [--model <id>] [--effort low|medium|high]
+// Usage: yarn evaluate:marking [--model <id>] [--provider <slug>|any] [--effort low|medium|high]
 //        [--runs <n>] [--only <text in the case id>]
 import { readSecretFiles } from "../helpers/env/readSecretFiles.ts";
 import { compareMarking } from "../helpers/marking/compareMarking.ts";
@@ -7,6 +7,7 @@ import { markingCases } from "../helpers/marking/markingCases.ts";
 import {
   defaultMarkingEffort,
   defaultMarkingModel,
+  defaultMarkingProvider,
 } from "../helpers/marking/markingDefaults.ts";
 import { createOpenRouterClient } from "../server/createOpenRouterClient.ts";
 import { requestMarking } from "../server/requestMarking.ts";
@@ -21,6 +22,7 @@ const env = z
   .object({
     OPENROUTER_API_KEY: z.string().min(1, "Set OPENROUTER_API_KEY in .env."),
     MARKING_MODEL: z.string().optional(),
+    MARKING_PROVIDER: z.string().optional(),
   })
   .parse({
     OPENROUTER_API_KEY: "",
@@ -34,12 +36,15 @@ const env = z
 const { values } = parseArgs({
   options: {
     model: { type: "string" },
+    provider: { type: "string" },
     effort: { type: "string", default: defaultMarkingEffort },
     runs: { type: "string", default: "1" },
     only: { type: "string", default: "" },
   },
 });
 const model = values.model ?? (env.MARKING_MODEL || defaultMarkingModel);
+const provider =
+  values.provider ?? (env.MARKING_PROVIDER || defaultMarkingProvider);
 const effort = z.enum(["low", "medium", "high"]).parse(values.effort);
 const runs = z.coerce.number().int().min(1).parse(values.runs);
 
@@ -53,7 +58,9 @@ if (jobs.length === 0) {
   throw new Error(`No case has "${values.only}" in its id.`);
 }
 
-console.log(`${model}, effort ${effort}: ${jobs.length} markings`);
+console.log(
+  `${model} on ${provider}, effort ${effort}: ${jobs.length} markings`,
+);
 
 const durations: number[] = [];
 let wrong = 0;
@@ -72,6 +79,7 @@ await Promise.all(
         const { marking, usage } = await requestMarking({
           client,
           model,
+          provider,
           effort,
           input: { english, reference, attempt },
         });

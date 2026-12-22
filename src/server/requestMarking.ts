@@ -1,5 +1,6 @@
 import {
   type MarkingEffort,
+  anyMarkingProvider,
   defaultMarkingEffort,
 } from "../helpers/marking/markingDefaults.ts";
 import {
@@ -18,11 +19,13 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 export const requestMarking = async ({
   client,
   model,
+  provider,
   effort = defaultMarkingEffort,
   input,
 }: {
   client: Anthropic;
   model: string;
+  provider: string;
   effort?: MarkingEffort;
   input: MarkingInput;
 }): Promise<{ marking: Marking; usage: Anthropic.Usage }> => {
@@ -34,6 +37,8 @@ export const requestMarking = async ({
     system: markingSystemPrompt,
     messages: [{ role: "user", content: buildMarkingMessage(input) }],
     output_config: { effort, format: zodOutputFormat(markingSchema) },
+    // An OpenRouter field, which the SDK passes on. There is no fallback.
+    ...(provider !== anyMarkingProvider && { provider: { only: [provider] } }),
   });
 
   if (response.stop_reason !== "end_turn" || !response.parsed_output) {

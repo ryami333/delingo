@@ -67,5 +67,6 @@ The LLM marking has its own test cases, which call the model through OpenRouter.
 ```bash
 yarn evaluate:marking                          # All cases, once
 yarn evaluate:marking --runs 3 --effort low    # Compare settings
+yarn evaluate:marking --provider any            # Let OpenRouter pick the provider
 yarn evaluate:marking --only two-way           # Only the cases with this text in the id
 ```

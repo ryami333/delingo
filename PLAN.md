@@ -57,7 +57,7 @@ A streamed chat under the feedback, with the problem and the marking as context.
 ## Architecture
 
 - **App:** TanStack Start with Nitro, rendered in the browser (`ssr: false`), with server functions for all data.
-- **LLM:** Claude Haiku 5.5 through OpenRouter's Anthropic-compatible API, with `@anthropic-ai/sdk`. Model IDs come from env variables.
+- **LLM:** Claude Haiku 5.5 through OpenRouter's Anthropic-compatible API, with `@anthropic-ai/sdk`. Model IDs come from env variables. Marking is pinned to the `google-vertex/europe` endpoint, which is the fastest from Berlin.
 - **Auth:** better-auth, with Pocket ID as the only provider. The Pocket ID client allows one user group, which decides who has access.
 - **Database:** Postgres, accessed with `pg`. There is no PostgREST, because one user does not need its access layer.
 - **Migrations:** hand-written SQL files in `db/migrations`. The container applies the missing ones before the server starts.

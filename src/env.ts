@@ -1,5 +1,8 @@
 import { readSecretFiles } from "./helpers/env/readSecretFiles.ts";
-import { defaultMarkingModel } from "./helpers/marking/markingDefaults.ts";
+import {
+  defaultMarkingModel,
+  defaultMarkingProvider,
+} from "./helpers/marking/markingDefaults.ts";
 import { createEnv } from "@t3-oss/env-core";
 import { readFileSync } from "node:fs";
 import { z } from "zod";
@@ -28,6 +31,8 @@ export const env = createEnv({
     OPENROUTER_API_KEY: z.string().min(1),
     /** The OpenRouter model that marks the answers. */
     MARKING_MODEL: z.string().min(1).default(defaultMarkingModel),
+    /** The only OpenRouter provider for that model, or "any". */
+    MARKING_PROVIDER: z.string().min(1).default(defaultMarkingProvider),
   },
   runtimeEnv: process.env,
   emptyStringAsUndefined: true,
